@@ -1,5 +1,5 @@
 ---
-title: "A/B/n Tests vs Bandits: Learning or Earning?"
+title: "Finding the Best Option: A/B/n Tests vs Bandits"
 author: Nika Nizharadze
 pubDatetime: 2026-12-18T12:00:00Z
 modDatetime: 2026-12-22T12:00:00Z
@@ -38,11 +38,7 @@ With $M$ new designs and one current page (page 0), there are $M$ separate tests
 
 <div role="img" aria-label="Table of the M tests. For test i, the null hypothesis is p_i ≤ p_0 and the alternative is p_i > p_0." style="width:100%;max-width:32rem;aspect-ratio:640 / 290;margin:1.5rem auto;background:var(--foreground);-webkit-mask:url(/ab-test/sketches/hypotheses.svg) center/contain no-repeat;mask:url(/ab-test/sketches/hypotheses.svg) center/contain no-repeat"></div>
 
-Each test measures the difference between the two pages, compares it with what luck alone would give, and turns it into a p-value: the probability of seeing a difference at least this large if $H_0$ is true. A p-value of 0.02 means that luck alone would produce such a difference in only 2 of 100 tests. It is not the probability that $H_0$ is true.
-
-<style>#z-test{display:block;user-select:text;cursor:auto;margin:1.5rem 0;padding:.75rem 1.25rem}#z-test summary{cursor:pointer;font-weight:600}#z-test p{display:block}</style>
-<details id="z-test" class="border">
-<summary>Show the maths</summary>
+Each test takes three steps:
 
 **1. Measure the difference.** If $K_i$ of $n$ visitors sign up, the measured rate is $\hat p_i = K_i / n$, and the difference is $T_i = \hat p_i - \hat p_0$.
 
@@ -54,13 +50,13 @@ $$
 
 Here $\hat p$ is the sign-up rate of both pages together. The test assumes independent visitors, each counted once, and the same number for every page.
 
-**3. Turn it into a p-value.** $Z$ is what luck alone could give, and $\Phi$ is the cumulative distribution function of the standard normal:
+**3. Turn it into a p-value.** The p-value is the probability of seeing a difference at least this large if $H_0$ is true. $Z$ is what luck alone could give, and $\Phi$ is the cumulative distribution function of the standard normal:
 
 $$
 \text{p-value}_i = P(Z \ge z_i \mid H_0) = 1 - \Phi(z_i)
 $$
 
-</details>
+A p-value of 0.02 means that luck alone would produce such a difference in only 2 of 100 tests. It is not the probability that $H_0$ is true.
 
 **Testing many pages at once.** With a single test, the new page wins if its p-value is at most $\alpha = 5\%$. But every extra test gives luck another chance to produce a false winner: with three tests, the risk grows to as much as 15%. The Bonferroni correction divides $\alpha$ by the number of tests, so the total risk stays at 5% or less:
 
