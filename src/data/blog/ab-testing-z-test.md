@@ -30,9 +30,7 @@ Here are both with the same 1,000 visitors. Page C is the best (★), but neithe
 <div id="ab-idea" class="not-prose border" style="margin:1.5rem 0;padding:1.25rem;color:var(--foreground)"></div>
 <script src="/ab-test/idea.js" defer></script>
 
-The test runs all four pages side by side until the end, weak ones included. The bandit runs one page at a time, notices that page C does well and keeps going back to it.
-
-Both can deploy a weaker page. In this example, the bandit does so in about 1 of 130 runs. The test does so in about 1 of 5, usually because 250 visitors per page are too few to show that page C beats page A, today's page. The pages here are far apart on purpose, so these numbers apply to this example only. The experiment below uses pages that are harder to tell apart.
+Both can deploy a weaker page. Here, the bandit does so in about 1 of 130 runs and the test in about 1 of 5, usually because 250 visitors per page are too few to show that page C is better. The pages are far apart on purpose; the experiment below uses pages that are harder to tell apart.
 
 ## The A/B/n test
 
@@ -40,25 +38,29 @@ With $M$ new designs and one current page (page 0), there are $M$ separate tests
 
 <div role="img" aria-label="Table of the M tests. For test i, the null hypothesis is p_i ≤ p_0 and the alternative is p_i > p_0." style="width:100%;max-width:32rem;aspect-ratio:640 / 290;margin:1.5rem auto;background:var(--foreground);-webkit-mask:url(/ab-test/sketches/hypotheses.svg) center/contain no-repeat;mask:url(/ab-test/sketches/hypotheses.svg) center/contain no-repeat"></div>
 
-Each test takes three steps:
+Each test measures the difference between the two pages, compares it with what luck alone would give, and turns it into a p-value: the probability of seeing a difference at least this large if $H_0$ is true. A p-value of 0.02 means that luck alone would produce such a difference in only 2 of 100 tests. It is not the probability that $H_0$ is true.
+
+<style>#z-test{display:block;user-select:text;cursor:auto;margin:1.5rem 0;padding:.75rem 1.25rem}#z-test summary{cursor:pointer;font-weight:600}#z-test p{display:block}</style>
+<details id="z-test" class="border">
+<summary>Show the maths</summary>
 
 **1. Measure the difference.** If $K_i$ of $n$ visitors sign up, the measured rate is $\hat p_i = K_i / n$, and the difference is $T_i = \hat p_i - \hat p_0$.
 
-**2. Compare it with luck.** The hardest case of $H_0$ to rule out is that both pages have the same rate, so the expected difference is 0. The standard error (SE) says how far from 0 luck alone typically pushes it:
+**2. Compare it with luck.** If both pages have the same rate, the expected difference is 0. The standard error (SE) says how far from 0 luck alone typically pushes it:
 
 $$
 z_i = \frac{T_i - \mathbb{E}[T_i \mid H_0]}{\text{SE}(T_i \mid H_0)} = \frac{\hat p_i - \hat p_0}{\sqrt{\frac{\hat p (1 - \hat p)}{n} + \frac{\hat p (1 - \hat p)}{n}}}
 $$
 
-Here $\hat p$ is the sign-up rate of both pages together. This version assumes that every person is counted once, that people don't influence each other, and that every page gets the same number of visitors.
+Here $\hat p$ is the sign-up rate of both pages together. The test assumes independent visitors, each counted once, and the same number for every page.
 
-**3. Turn it into a p-value.** The p-value is the probability of seeing a difference at least as large as the observed one, if $H_0$ is true. In the formula, $z_i$ is the observed value, $Z$ is what luck alone could give, and $\Phi$ is the cumulative distribution function of the standard normal:
+**3. Turn it into a p-value.** $Z$ is what luck alone could give, and $\Phi$ is the cumulative distribution function of the standard normal:
 
 $$
 \text{p-value}_i = P(Z \ge z_i \mid H_0) = 1 - \Phi(z_i)
 $$
 
-A p-value of 0.02 means that if the new page were exactly as good as the current one, only 2 in 100 tests would show a difference this large. A small p-value makes luck a poor explanation, but it is not the probability that $H_0$ is true.
+</details>
 
 **Testing many pages at once.** With a single test, the new page wins if its p-value is at most $\alpha = 5\%$. But every extra test gives luck another chance to produce a false winner: with three tests, the risk grows to as much as 15%. The Bonferroni correction divides $\alpha$ by the number of tests, so the total risk stays at 5% or less:
 
@@ -109,7 +111,7 @@ Start with $Q(a) = 0$, $N(a) = 0$ and $H(a) = 0$ for every page $a$. Then, for e
 
 </div>
 
-If several pages are equally good in step 1, one of them is picked at random. For ε-greedy and UCB, step 4 keeps a running average of each page's results. For gradient, $\bar R$ is the average result over all visitors so far, $P(a)$ is the probability of picking page $a$, and $\alpha$ is the step size. Adapted from Sutton and Barto [2], Chapter 2.
+Ties are broken at random. $\bar R$ is the average result over all visitors so far, $P(a)$ is the probability of picking page $a$, and $\alpha$ is the step size. Adapted from Sutton and Barto [2], Chapter 2.
 
 ## Which one loses fewer sign-ups?
 
@@ -167,7 +169,7 @@ It depends on which mistake costs more.
 | Sign-ups arrive weeks later                | A/B/n test | The split doesn't wait for results       |
 | It has to be simple to run                 | A/B/n test | No live updates and no tuning            |
 
-**How far to trust these numbers.** The simulation is kind to bandits: the true rates never change, and only the bandits were tuned (on separate simulated pages). A shorter test would lose less here, but pick the wrong page more often. Late sign-ups barely hurt the bandits here when the delay was short: at 5,000 visitors, a tenth of the learning phase, each still lost less than 2%, against about 9% for the test. At 25,000, half of it, they lost about 5%. Real delays can be longer and less regular.
+**How far to trust these numbers.** The simulation is kind to bandits: the true rates never change, and only the bandits were tuned. Short delays in sign-ups barely hurt them (under 2% lost, against about 9% for the test). Long ones do (about 5%).
 
 ## References
 
