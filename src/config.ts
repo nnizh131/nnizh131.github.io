@@ -20,4 +20,5 @@ export const SITE = {
   dir: "ltr",
   lang: "en",
   timezone: "Europe/Berlin",
+  goatcounter: "nnizh13", // site code of https://CODE.goatcounter.com; empty = no analytics
 } as const;
