@@ -15,9 +15,7 @@ description: "How to find the best of several pages without losing too many sign
 
 You are going out for dinner. Do you go back to your favourite restaurant, or try a new one that might be better, or worse? Only go back, and you may never find a better place. Only try new ones, and you sit through a lot of bad dinners.
 
-This is the explore vs exploit problem. _Algorithms to Live By_ has a whole chapter on how it shows up in everyday life [1], and Sutton and Barto open Part I of their reinforcement learning book with it [2].
-
-Companies face the same choice. Say you have a landing page and three new designs. Each visitor sees one page and signs up or doesn't. You want to find the best page, but every visitor who sees a weaker one is a sign-up you might have lost.
+Companies face the same choice (explore vs exploit [1, 2]). Say you have a landing page and three new designs. Each visitor sees one page and signs up or doesn't. You want to find the best page, but every visitor who sees a weaker one is a sign-up you might have lost.
 
 ## Two ways to choose
 
