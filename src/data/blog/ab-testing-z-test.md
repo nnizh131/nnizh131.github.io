@@ -17,7 +17,7 @@ Would you go back to a favourite restaurant tonight, or try a new one that might
 
 Companies face the same choice (explore vs exploit [1, 2]). Take a landing page with three new designs. Each visitor sees one page and signs up or doesn't. The goal is to find the best page while losing as few sign-ups as possible on the weaker ones.
 
-## Two ways to choose
+## Two common ways to choose
 
 Both methods show each visitor one page. The difference is how that page is chosen.
 
