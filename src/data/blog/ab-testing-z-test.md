@@ -146,12 +146,9 @@ The experiment runs in your browser, so change the settings and rerun it.
 </form>
 <p data-k="status" style="font-size:.85rem;opacity:.7;margin-top:1rem"></p>
 <div data-k="out" style="margin-top:.5rem"></div>
-<p data-k="sum" style="margin-top:1rem"></p>
 </div>
 <script src="/ab-test/ab-sim.js" defer></script>
 <script src="/ab-test/bandit-sim.js" defer></script>
-
-The test pays for learning by sending most of its visitors to weaker pages until the end. The bandits move on sooner.
 
 ## Which one should you use?
 

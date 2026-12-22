@@ -262,44 +262,6 @@
       );
     }
 
-    // The conclusions, worded from this experiment's numbers
-    function describe(data, ab, runs) {
-      const by = Object.fromEntries(data.map(d => [d.name, d]));
-      const test = by["A/B/n"],
-        bandits = data.filter(d => d !== test);
-      const diff = (a, b) => {
-        const x = a.total.map((v, i) => v - b.total[i]);
-        return { m: mean(x), c: ci(x) };
-      }; // paired: same pages
-      const better = bandits.filter(d => {
-        const x = diff(test, d);
-        return x.m > x.c;
-      });
-      const names = l =>
-        l
-          .map(d => d.name)
-          .join(", ")
-          .replace(/, ([^,]*)$/, " and $1");
-      let s =
-        better.length === 3
-          ? "Every bandit lost clearly less than the test on average. "
-          : better.length
-            ? `On average, ${names(better)} lost clearly less than the test. `
-            : "No bandit clearly beat the test here. ";
-      const gap = diff(bandits[1], bandits[0]);
-      s +=
-        gap.m > gap.c
-          ? `The best bandit was ${bandits[0].name}. `
-          : `The difference between the two best bandits, ${names(bandits.slice(0, 2))}, is too small to call. `;
-      s += `The test deployed the best page in ${Math.round(100 * mean(test.hit))}% of the runs. In ${Math.round((100 * ab.kept) / runs)}%, it kept the current page even though a new one was better. `;
-      const worst = bandits.reduce((a, b) =>
-        Math.max(...b.total) > Math.max(...a.total) ? b : a
-      );
-      if (Math.max(...worst.total) > Math.max(...test.total))
-        s += `Bandits are not safe in every run, though: the worst ${worst.name} run lost ${pct(Math.max(...worst.total))}, more than the worst test (${pct(Math.max(...test.total))}).`;
-      return s;
-    }
-
     let job = 0; // a new click cancels the experiment that is still running
     async function run() {
       const mine = ++job,
@@ -316,8 +278,7 @@
         c: num("c", 0, 5),
         step: num("step", 0, 5),
       };
-      const all = {},
-        ab = { kept: 0 };
+      const all = {};
       let steps = 0,
         last = performance.now();
       $("out").style.opacity = ".4";
@@ -340,7 +301,6 @@
           a.deployed.push(d.deployed);
           a.bestShare.push(d.share[res.best]);
           a.hit.push(d.pick === res.best ? 1 : 0);
-          if (d.name === "A/B/n" && d.pick === 0 && res.best !== 0) ab.kept++;
         }
         if (performance.now() - last > 40) {
           // let the page breathe
@@ -369,7 +329,6 @@
       $("out").innerHTML =
         drawCurves(data, steps, runs) + drawRuns(data) + drawTable(data);
       $("out").style.opacity = "1";
-      $("sum").textContent = describe(data, ab, runs);
     }
 
     root.querySelector("form").addEventListener("submit", e => {
