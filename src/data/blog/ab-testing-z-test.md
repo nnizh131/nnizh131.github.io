@@ -19,9 +19,11 @@ Companies face the same choice (explore vs exploit [1, 2]). Say you have a landi
 
 ## Two ways to choose
 
-**An A/B/n test** decides the split before it starts: every page gets the same share. No choice depends on an earlier result, so many visitors can be tested at once. The winner is picked at the end.
+Both methods show each visitor one page. They differ in how they choose it.
 
-**A bandit** decides one visitor at a time. It shows a page, sees whether the visitor signs up, and uses that to choose the page for the next one.
+**An A/B/n test** fixes the split before it starts. Here, every page gets the same share. No choice depends on an earlier result, so all pages can run side by side. It spends visitors to learn about every page, and picks a winner at the end.
+
+**A bandit** changes the split as results come in. It shows one page at a time and uses the results it has seen so far to choose the next one. It tries to earn sign-ups while it is still learning.
 
 Here are both with the same 1,000 visitors. Page C is the best (★), but neither method knows that at the start.
 
@@ -46,7 +48,7 @@ $$
 z_i = \frac{T_i - \mathbb{E}[T_i \mid H_0]}{\text{SE}(T_i \mid H_0)} = \frac{\hat p_i - \hat p_0}{\sqrt{\frac{\hat p (1 - \hat p)}{n} + \frac{\hat p (1 - \hat p)}{n}}}
 $$
 
-Here $\hat p$ is the sign-up rate of both pages together.
+Here $\hat p$ is the sign-up rate of both pages together. This version assumes that every person is counted once, that people don't influence each other, and that every page gets the same number of visitors.
 
 **3. Turn it into a p-value.** The p-value is the probability of seeing a difference at least as large as the one we observed, if $H_0$ is true. In the formula, $z_i$ is what we observed, $Z$ is what luck alone could give, and $\Phi$ is the cumulative distribution function of the standard normal:
 
@@ -115,10 +117,10 @@ If several pages are equally good in step 1, one of them is picked at random. Fo
 
 In real life you never learn the true sign-up rates, so you can't check which method chose well. In a simulation you can, because you set the rates yourself. It works like this:
 
-1. **Create the pages.** Each of the $M + 1$ pages gets a hidden sign-up rate $p_i \sim \text{Beta}(a, b)$, because a Beta always gives a number between 0 and 1, and $a$ and $b$ set the average rate $\mu$ and the spread $\sigma$ between pages.
+1. **Create the pages.** Each of the $M + 1$ pages gets a hidden sign-up rate $p_i \sim \text{Beta}(a, b)$, because a Beta always gives a number between 0 and 1, and $a$ and $b$ set the average rate $\mu$ and the spread $\sigma$ between pages. The rate stays the same for the whole run.
 2. **Send visitors.** Each visitor is a coin flip that lands on "sign up" with probability $p_i$, the rate of the page they see: $X \sim \text{Bernoulli}(p_i)$.
 3. **Learn, then deploy.** Every method learns from $(M + 1) \cdot n$ visitors, then shows its chosen page to as many again.
-4. **Score.** We count the share of sign-ups lost compared with showing everyone the best page from the start.
+4. **Score.** We count the share of expected sign-ups lost compared with showing everyone the best page from the start.
 5. **Repeat.** One run could be luck, so we do this $R$ times with new pages each time, the same ones for every method.
 
 The experiment runs in your browser, so change the settings and rerun it.
@@ -152,20 +154,22 @@ The experiment runs in your browser, so change the settings and rerun it.
 
 ## Which one should you use?
 
-|                              | A/B/n test                                               | Bandit                                               |
-| ---------------------------- | -------------------------------------------------------- | ---------------------------------------------------- |
-| Sign-ups lost while learning | ✗ More: weak pages keep their share                      | ✓ Fewer: visitors move to better pages               |
-| Sign-ups that arrive late    | ✓ The split doesn't depend on them                       | ✗ Learns more slowly, a problem if the delay is long |
-| Short campaign               | ✗ May end before there is a winner                       | ✓ Earns more while it runs                           |
-| Busy days and weekends       | ✓ Every page gets the same mix of visitors               | ✗ Can mistake a good day for a good page             |
-| Evidence                     | ✓ Limits false winners, measures every page equally well | ✗ Knows little about the weak pages                  |
-| Running it                   | ✓ Simple: a fixed split                                  | ✗ Needs live updates and tuning                      |
+Ask which mistake costs you more.
 
-**Use a bandit** when time is short, results come in fast and you mainly want the sign-ups. **Use an A/B/n test** when results arrive very late or you need evidence you can trust.
+**If choosing slowly is expensive, use a bandit.** Think of a sale that ends on Sunday: by the time a test has a winner, the sale is over.
 
-**What the simulation leaves out.** The true rates never change, and every sign-up is seen immediately. I also tried late sign-ups with the default settings: 5,000 visitors late, every bandit still lost less than 2%, and 25,000 visitors late, half the learning phase, about 5%. The test lost about 9%.
+**If choosing wrong is expensive, use an A/B/n test.** Think of a new checkout that will stay for years: a few lost sign-ups now matter less than being sure.
 
-I tuned the bandits' settings on separate simulated pages, not on the ones shown here, but the test got no tuning. In this setup a shorter test would lose less, because it stops paying for weak pages sooner. Too short, though, and it picks the wrong page more often.
+| Your situation                             | Use        | Why                                      |
+| ------------------------------------------ | ---------- | ---------------------------------------- |
+| The campaign is short                      | Bandit     | It earns while it learns                 |
+| You have many versions, and some are weak  | Bandit     | Weak pages quickly lose their visitors   |
+| You need to know how much better a page is | A/B/n test | It measures every page equally well      |
+| Weekdays and weekends behave differently   | A/B/n test | Every page gets the same mix of visitors |
+| Sign-ups arrive weeks later                | A/B/n test | The split doesn't wait for results       |
+| You want something simple to run           | A/B/n test | No live updates and no tuning            |
+
+**How far to trust my numbers.** The simulation is kind to bandits: the true rates never change, and I tuned the bandits (on separate simulated pages) but not the test. A shorter test would lose less here, but pick the wrong page more often. In this setup, a short delay barely hurt the bandits: with sign-ups arriving 5,000 visitors late, a tenth of the learning phase, each still lost less than 2%, against about 9% for the test. With 25,000, half of it, they lost about 5%. Real delays can be longer and less regular.
 
 ## References
 
