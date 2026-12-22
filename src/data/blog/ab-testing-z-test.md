@@ -30,7 +30,9 @@ Here are both with the same 1,000 visitors. Page C is the best (★), but neithe
 <div id="ab-idea" class="not-prose border" style="margin:1.5rem 0;padding:1.25rem;color:var(--foreground)"></div>
 <script src="/ab-test/idea.js" defer></script>
 
-The test runs all four pages side by side until the end, weak ones included. The bandit runs one page at a time. It tries each of them, notices that page C does well and keeps going back to it.
+The test runs all four pages side by side until the end, weak ones included. The bandit runs one page at a time, notices that page C does well and keeps going back to it.
+
+Both can deploy a weaker page. In this example, the bandit does so in about 1 of 130 runs and the test in about 1 of 5, usually by keeping page A, today's page, because 250 visitors per page are not enough to be sure. These numbers belong to this example only: its pages are far apart on purpose. The experiment below uses pages that are harder to tell apart.
 
 ## The A/B/n test
 
@@ -79,7 +81,7 @@ For each visitor $t$, a bandit picks an action $A_t$, the page to show. $Q_t(a)$
 **ε-greedy** shows the best page so far, but with a small probability $\varepsilon$ it shows a random one, in case another page is better.
 
 $$
-A_t = \begin{cases} \arg\max_a Q_t(a) & \text{with probability } 1 - \varepsilon \\ \text{a random page} & \text{with probability } \varepsilon \end{cases}
+A_t = \begin{cases} \arg\max_a Q_t(a) & \text{prob. } 1 - \varepsilon \\ \text{a random page} & \text{prob. } \varepsilon \end{cases}
 $$
 
 **UCB** (upper confidence bound) adds the uncertainty of each action to its measured rate. The fewer visitors a page has had, the less sure we are about it, and the larger the square root. So UCB picks a page either because it does well or because we know too little about it. $c$ sets how much uncertainty counts. A page nobody has seen yet always goes first, so every page is shown once at the start.
