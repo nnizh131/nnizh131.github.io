@@ -138,6 +138,38 @@ const structuredData = {
 
     <ClientRouter />
 
+    {
+      // Visit counts without cookies. Pages change without a full reload here,
+      // so each one is counted on astro:page-load instead of by count.js itself.
+      SITE.goatcounter && (
+        <>
+          <script
+            is:inline
+            data-goatcounter={`https://${SITE.goatcounter}.goatcounter.com/count`}
+            data-goatcounter-settings='{"no_onload": true}'
+            async
+            src="https://gc.zgo.at/count.js"
+          />
+          <script is:inline>
+            (() => {
+              if (window.countsVisits) return;
+              window.countsVisits = true;
+              let previous;
+              const count = (page, tries = 0) => {
+                if (window.goatcounter?.count)
+                  window.goatcounter.count({ referrer: page });
+                else if (tries < 50) setTimeout(() => count(page, tries + 1), 200);
+              };
+              document.addEventListener("astro:page-load", () => {
+                count(previous);
+                previous = location.origin + location.pathname;
+              });
+            })();
+          </script>
+        </>
+      )
+    }
+
     <!-- Minimal inline script to prevent FOUC - sets theme immediately -->
     <script is:inline>
       (function () {
