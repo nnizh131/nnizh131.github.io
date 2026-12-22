@@ -2,36 +2,162 @@
 title: "A/B/n Testing: Which Variant Really Beats the Control?"
 author: Nika Nizharadze
 pubDatetime: 2026-12-18T12:00:00Z
+modDatetime: 2026-12-22T12:00:00Z
 featured: false
 draft: false
 tags:
   - statistics
   - ab-testing
   - reinforcement-learning
-description: "A two-proportion z-test with a Bonferroni correction for M variants against one control, with a simulator you can rerun in the browser."
+  - bandits
+description: "How to find the best of several pages without losing too many sign-ups on the way: A/B/n testing vs bandits, with an experiment you can rerun in the browser."
 ---
 
-Each visitor converts or not, $X \sim \text{Bernoulli}(p_i)$, so arm $i$ with $n$ visitors and $K_i$ conversions estimates its rate as $\hat p_i = K_i/n$, with $\operatorname{Var}(\hat p_i) = p_i(1-p_i)/n$. Each of the $M$ variants is tested against the control (arm 0): $H_0^{(i)}: p_i = p_0$ against $H_1^{(i)}: p_i > p_0$. Under $H_0$ both arms share one rate, estimated from both as $\bar p = (K_i + K_0)/2n$, and the variances of the two independent arms add:
+You are going out for dinner. Do you go back to your favourite restaurant, or try a new one that might be better, or worse? Only go back, and you may never find a better place. Only try new ones, and you sit through a lot of bad dinners.
+
+Companies face the same choice (explore vs exploit). Say you have a landing page and three new designs. Each visitor sees one page and signs up or doesn't. You want to find the best page, but every visitor who sees a weaker one is a sign-up you might have lost.
+
+## Two ways to choose
+
+**An A/B/n test** decides the split before it starts: every page gets the same share. No choice depends on an earlier result, so many visitors can be tested at once. The winner is picked at the end.
+
+**A bandit** decides one visitor at a time. It shows a page, sees whether the visitor signs up, and uses that to choose the page for the next one.
+
+Here are both with the same 1,000 visitors. Page C is the best (★), but neither method knows that at the start.
+
+<div id="ab-idea" class="not-prose border" style="margin:1.5rem 0;padding:1.25rem;color:var(--foreground)"></div>
+<script src="/ab-test/idea.js" defer></script>
+
+The test runs all four pages side by side until the end, weak ones included. The bandit runs one page at a time. It tries each of them, notices that page C does well and keeps going back to it.
+
+## The A/B/n test
+
+With $M$ new designs and one current page (page 0), we run $M$ separate tests. Each one asks: does this change beat what we show today? The null hypothesis $H_0$ says it doesn't, and the alternative $H_1$ says it does. $p_i$ is the true sign-up rate of page $i$.
+
+<div role="img" aria-label="Table of the M tests. For test i, the null hypothesis is p_i = p_0 and the alternative is p_i > p_0." style="width:100%;max-width:32rem;aspect-ratio:640 / 290;margin:1.5rem auto;background:var(--foreground);-webkit-mask:url(/ab-test/sketches/hypotheses.svg) center/contain no-repeat;mask:url(/ab-test/sketches/hypotheses.svg) center/contain no-repeat"></div>
+
+Each test takes three steps:
+
+**1. Measure the difference.** If $K_i$ of $n$ visitors sign up, the measured rate is $\hat p_i = K_i / n$, and the difference is $T_i = \hat p_i - \hat p_0$.
+
+**2. Compare it with luck.** If $H_0$ is true, both pages have the same rate, so we expect a difference of 0. The standard error (SE) says how far from 0 luck alone typically pushes it:
 
 $$
-z_i = \frac{\hat p_i - \hat p_0}{\sqrt{\bar p(1-\bar p)\,\frac{2}{n}}}, \qquad
-\text{p-value}_i = 1 - \Phi(z_i), \qquad
-\text{reject } H_0^{(i)} \text{ if } \text{p-value}_i \le \frac{\alpha}{M}.
+z_i = \frac{T_i - \mathbb{E}[T_i \mid H_0]}{\text{SE}(T_i \mid H_0)} = \frac{\hat p_i - \hat p_0}{\sqrt{\frac{\hat p (1 - \hat p)}{n} + \frac{\hat p (1 - \hat p)}{n}}}
 $$
 
-Dividing $\alpha$ by $M$ (Bonferroni) keeps the chance of *any* false winner below $\alpha$ across all $M$ tests. Below, true rates are drawn from a Beta distribution around the base rate, so you can see each true uplift (the tick) next to what the test measured. Change the settings and rerun. With small $n$, nothing wins even when a variant is truly better: a +20% uplift on a 3.5% rate is only 0.7 percentage points, and it takes tens of thousands of visitors per arm to separate that from noise.
+Here $\hat p$ is the sign-up rate of both pages together.
 
-<div id="ab-sim" class="not-prose" style="margin:1.5rem 0">
-<form style="display:flex;flex-wrap:wrap;gap:.5rem 1rem;align-items:end;font-size:.85rem">
-<label>Variants M<br><input data-k="M" type="number" value="10" min="1" max="30" style="width:5rem" class="border px-1"></label>
-<label>Visitors per arm n<br><input data-k="n" type="number" value="20000" min="10" max="200000" step="1000" style="width:7rem" class="border px-1"></label>
-<label>Significance α<br><input data-k="alpha" type="number" value="0.05" min="0.001" max="0.5" step="0.01" style="width:5rem" class="border px-1"></label>
-<label>Base rate %<br><input data-k="base" type="number" value="3.5" min="0.1" max="50" step="0.1" style="width:5rem" class="border px-1"></label>
-<label>Beta a+b (higher = closer variants)<br><input data-k="conc" type="number" value="1000" min="10" max="100000" step="100" style="width:7rem" class="border px-1"></label>
-<label>Seed<br><input data-k="seed" type="number" value="7" style="width:5rem" class="border px-1"></label>
+**3. Turn it into a p-value.** The p-value is the probability of seeing a difference at least as large as the one we observed, if $H_0$ is true. In the formula, $z_i$ is what we observed, $Z$ is what luck alone could give, and $\Phi$ is the cumulative distribution function of the standard normal:
+
+$$
+\text{p-value}_i = P(Z \ge z_i \mid H_0) = 1 - \Phi(z_i)
+$$
+
+A p-value of 0.02 means that if the new page were no better, only 2 in 100 tests would show a difference this large. So a small p-value makes luck a poor explanation. It is not the probability that $H_0$ is true.
+
+**Testing many pages at once.** With a single test, we call the new page a winner if its p-value is at most $\alpha = 5\%$. But every extra test is another chance for luck to produce a false winner: with three tests, the risk grows to as much as 15%. The Bonferroni correction divides $\alpha$ by the number of tests, so the total risk stays at 5% or less:
+
+$$
+\text{page } i \text{ wins if } \text{p-value}_i \le \frac{\alpha}{M}
+$$
+
+With three new designs, each one has to reach 1.7%. If several pages win, we deploy the one with the highest measured rate. If none does, the current page stays.
+
+## The bandits
+
+For each visitor $t$, a bandit picks an action $A_t$, the page to show. $Q_t(a)$ is the sign-up rate measured so far for page $a$, and $N_t(a)$ is how many visitors have seen it. I tried three kinds:
+
+**ε-greedy** shows the best page so far, but with a small probability $\varepsilon$ it shows a random one, in case another page is better.
+
+$$
+A_t = \begin{cases} \arg\max_a Q_t(a) & \text{with probability } 1 - \varepsilon \\ \text{a random page} & \text{with probability } \varepsilon \end{cases}
+$$
+
+**UCB** (upper confidence bound) adds the uncertainty of each action to its measured rate. The fewer visitors a page has had, the less sure we are about it, and the larger the square root. So UCB picks a page either because it does well or because we know too little about it. $c$ sets how much uncertainty counts.
+
+$$
+A_t = \arg\max_a \Bigg[ \underbrace{Q_t(a)}_{\text{measured rate}} + \underbrace{c \sqrt{\frac{\ln t}{N_t(a)}}}_{\text{uncertainty}} \Bigg]
+$$
+
+**Gradient** does not compare rates. It keeps a preference $H_t(a)$ for each page and picks pages at random, favouring those with a higher preference. A sign-up raises the preference of the page shown, and no sign-up lowers it slightly.
+
+$$
+P(A_t = a) = \frac{e^{H_t(a)}}{\sum_b e^{H_t(b)}}
+$$
+
+All three follow the same loop and differ only in how they pick a page and what they update:
+
+<div class="border" style="padding:0 1.25rem;margin:1.5rem 0">
+
+**A general bandit algorithm**
+
+Start with $Q(a) = 0$, $N(a) = 0$ and $H(a) = 0$ for every page $a$. Then, for each visitor $t = 1, 2, \dots$
+
+1. Pick a page: $A \leftarrow \text{select}(Q, N, H, t)$, where $\text{select}$ is ε-greedy, UCB or gradient
+2. Show it: $R \leftarrow 1$ if the visitor signs up, otherwise $0$
+3. Count the visitor: $N(A) \leftarrow N(A) + 1$
+4. Learn from the result:
+   - ε-greedy and UCB: $Q(A) \leftarrow Q(A) + \frac{1}{N(A)} \big[ R - Q(A) \big]$
+   - Gradient: $H(a) \leftarrow H(a) + \alpha \big( R - \bar R \big) \big( \mathbb{1}[a = A] - P(a) \big)$ for every page $a$
+
+</div>
+
+For ε-greedy and UCB, step 4 keeps a running average of each page's results. For gradient, $\bar R$ is the average result over all visitors so far, $P(a)$ is the probability of picking page $a$, and $\alpha$ is the step size. Adapted from Sutton and Barto, [_Reinforcement Learning: An Introduction_](http://incompleteideas.net/book/the-book-2nd.html), Chapter 2.
+
+## Which one loses fewer sign-ups?
+
+In real life you never learn the true sign-up rates, so you can't check which method chose well. In a simulation you can, because you set the rates yourself. It works like this:
+
+1. **Create the pages.** Each of the $M + 1$ pages gets a hidden sign-up rate $p_i \sim \text{Beta}(a, b)$, because a Beta always gives a number between 0 and 1, and $a$ and $b$ set the average rate $\mu$ and the spread $\sigma$ between pages.
+2. **Send visitors.** Each visitor is a coin flip that lands on "sign up" with probability $p_i$, the rate of the page they see: $X \sim \text{Bernoulli}(p_i)$.
+3. **Learn, then deploy.** Every method learns from $(M + 1) \cdot n$ visitors, then shows its chosen page to as many again.
+4. **Score.** We count the share of sign-ups lost compared with showing everyone the best page from the start.
+5. **Repeat.** One run could be luck, so we do this $R$ times with new pages each time, the same ones for every method.
+
+The experiment runs in your browser, so change the settings and rerun it.
+
+<div id="bandit-sim" class="not-prose" style="margin:1.5rem 0;color:var(--foreground)">
+<form style="font-size:.85rem">
+<div style="display:flex;flex-wrap:wrap;gap:.5rem 1rem;align-items:end">
+<label>Variants M<br><input data-k="M" type="number" value="3" min="1" max="20" step="1" style="width:5rem" class="border px-1"></label>
+<label>Visitors per page n<br><input data-k="n" type="number" value="12500" min="10" max="50000" step="any" style="width:7rem" class="border px-1"></label>
+<label>Repeats R<br><input data-k="runs" type="number" value="100" min="2" max="300" step="1" style="width:5rem" class="border px-1"></label>
 <button type="submit" class="border border-accent px-3 py-1 text-accent">Rerun</button>
+<button type="button" data-k="new" class="border border-accent px-3 py-1 text-accent">New seed</button>
+</div>
+<details style="margin-top:.5rem"><summary style="cursor:pointer">More settings</summary>
+<div style="display:flex;flex-wrap:wrap;gap:.5rem 1rem;align-items:end;margin-top:.5rem">
+<label>Average rate μ (%)<br><input data-k="base" type="number" value="10" min="0.1" max="50" step="any" style="width:5rem" class="border px-1"></label>
+<label>Spread σ (± points)<br><input data-k="sd" type="number" value="2.1" min="0" max="20" step="any" style="width:7rem" class="border px-1"></label>
+<label>Significance α<br><input data-k="alpha" type="number" value="0.05" min="0.001" max="0.5" step="any" style="width:5rem" class="border px-1"></label>
+<label>ε-greedy ε<br><input data-k="eps" type="number" value="0.05" min="0" max="1" step="any" style="width:5rem" class="border px-1"></label>
+<label>UCB c<br><input data-k="c" type="number" value="0.3" min="0" max="5" step="any" style="width:5rem" class="border px-1"></label>
+<label>Gradient α<br><input data-k="step" type="number" value="0.2" min="0" max="5" step="any" style="width:5rem" class="border px-1"></label>
+<label>Seed<br><input data-k="seed" type="number" value="5" min="0" max="999999" step="1" style="width:6rem" class="border px-1"></label>
+</div>
+</details>
 </form>
-<div data-k="out" style="margin-top:1rem"></div>
-<p data-k="sum" style="font-size:.85rem;margin-top:.5rem"></p>
+<p data-k="status" style="font-size:.85rem;opacity:.7;margin-top:1rem"></p>
+<div data-k="out" style="margin-top:.5rem"></div>
+<p data-k="sum" style="margin-top:1rem"></p>
 </div>
 <script src="/ab-test/ab-sim.js" defer></script>
+<script src="/ab-test/bandit-sim.js" defer></script>
+
+The test pays for learning by sending most of its visitors to weaker pages until the end. The bandits move on sooner.
+
+## Which one should you use?
+
+|                                 | A/B/n test                                               | Bandit                                   |
+| ------------------------------- | -------------------------------------------------------- | ---------------------------------------- |
+| Sign-ups lost while learning    | ✗ More: weak pages keep their share                      | ✓ Fewer: visitors move to better pages   |
+| Sign-ups that arrive days later | ✓ Fine: the split doesn't depend on them                 | ✗ Hard: it has to choose before it knows |
+| Short campaign                  | ✗ May end before there is a winner                       | ✓ Earns more while it runs               |
+| Busy days and weekends          | ✓ Every page gets the same mix of visitors               | ✗ Can mistake a good day for a good page |
+| Evidence                        | ✓ Limits false winners, measures every page equally well | ✗ Knows little about the weak pages      |
+| Running it                      | ✓ Simple: a fixed split                                  | ✗ Needs live updates and tuning          |
+
+**Use a bandit** when time is short, results come in fast and you mainly want the sign-ups. **Use an A/B/n test** when results arrive late or you need evidence you can trust.
+
+The simulation is kind to bandits: I tuned their settings, the true rates never change, and every sign-up is seen immediately. A shorter test would also lose less.

@@ -1,9 +1,5 @@
 // A/B/n test simulator: M variants vs one control, two-proportion z-test, Bonferroni.
 (() => {
-  const root = document.getElementById("ab-sim");
-  if (!root) return;
-  const $ = id => root.querySelector(`[data-k="${id}"]`);
-
   // Seeded RNG (mulberry32) so a seed reproduces a run
   const rng = seed => () => {
     seed |= 0; seed = (seed + 0x6d2b79f5) | 0;
@@ -34,13 +30,21 @@
   };
   const PhiInv = q => { let lo = -10, hi = 10; for (let i = 0; i < 80; i++) { const m = (lo + hi) / 2; Phi(m) < q ? (lo = m) : (hi = m); } return (lo + hi) / 2; };
 
+  // Beta(m*conc, (1-m)*conc) has mean m and standard deviation sd when conc = m(1-m)/sd^2 - 1
+  const concentration = (m, sd) => Math.min(1e7, Math.max(2, (m * (1 - m)) / (sd * sd) - 1));
+  window.abSim = { rng, beta, binomial, Phi, concentration }; // shared with bandit-sim.js
+
+  const root = document.getElementById("ab-sim");
+  if (!root) return;
+  const $ = id => root.querySelector(`[data-k="${id}"]`);
+
   const pct = (x, d = 1) => `${(100 * x).toFixed(d)}%`;
   const sgn = (x, d = 1) => `${x >= 0 ? "+" : "−"}${(100 * Math.abs(x)).toFixed(d)}%`;
 
   function run() {
     const M = Math.max(1, Math.min(30, +$("M").value | 0));
     const n = Math.max(10, Math.min(200000, +$("n").value | 0));
-    const alpha = +$("alpha").value, base = +$("base").value / 100, conc = +$("conc").value, seed = +$("seed").value | 0;
+    const alpha = +$("alpha").value, base = +$("base").value / 100, conc = concentration(base, +$("sd").value / 100), seed = +$("seed").value | 0;
     const r = rng(seed);
 
     // Environment: true rates p_i ~ Beta(base*conc, (1-base)*conc); data: K_i ~ Binomial(n, p_i)
