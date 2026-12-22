@@ -68,11 +68,7 @@ $$
 
 With three new designs, each one has to reach 1.7%. If several pages win, the one with the highest measured rate is deployed. If none does, the current page stays. That doesn't prove the pages are equal, only that no new one was shown to be better.
 
-**Three rules before trusting the result:**
-
-- **Decide the number of visitors in advance.** At a 10% sign-up rate and three new designs, an 80% chance of detecting a 2-point improvement takes about 4,300 visitors per page. For 1 point it takes about 16,600.
-- **Don't stop early because a result looks good.** Checking again and again until something looks significant produces false winners.
-- **Expect the real improvement to be smaller.** The winner is chosen for its high measured rate, and part of that is probably luck. This is called the winner's curse.
+This only works if the number of visitors is fixed in advance: stopping as soon as a result looks good produces more false winners.
 
 ## The bandits
 
