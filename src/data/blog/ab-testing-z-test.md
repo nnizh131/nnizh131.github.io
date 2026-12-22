@@ -48,7 +48,7 @@ $$
 z_i = \frac{T_i - \mathbb{E}[T_i \mid H_0]}{\text{SE}(T_i \mid H_0)} = \frac{\hat p_i - \hat p_0}{\sqrt{\frac{\hat p (1 - \hat p)}{n} + \frac{\hat p (1 - \hat p)}{n}}}
 $$
 
-Here $\hat p$ is the sign-up rate of both pages together. The test assumes independent visitors, each counted once, and the same number for every page.
+Here $\hat p$ is the sign-up rate of both pages together. The test assumes independent visitors, each counted once, enough sign-ups for the normal curve to fit, and the same number of visitors for every page.
 
 **3. Turn it into a p-value.** The p-value is the probability of seeing a difference at least this large if $H_0$ is true. $Z$ is what luck alone could give, and $\Phi$ is the cumulative distribution function of the standard normal:
 
