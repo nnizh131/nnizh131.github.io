@@ -16,6 +16,10 @@ import { SITE } from "./src/config";
 // https://astro.build/config
 export default defineConfig({
   site: SITE.website,
+  // Old links keep working after a post is renamed
+  redirects: {
+    "/posts/ab-testing-z-test": "/posts/ab-tests-vs-bandits/",
+  },
   integrations: [
     sitemap({
       filter: page => SITE.showArchives || !page.endsWith("/archives"),
