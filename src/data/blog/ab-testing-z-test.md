@@ -15,7 +15,9 @@ description: "How to find the best of several pages without losing too many sign
 
 You are going out for dinner. Do you go back to your favourite restaurant, or try a new one that might be better, or worse? Only go back, and you may never find a better place. Only try new ones, and you sit through a lot of bad dinners.
 
-Companies face the same choice (explore vs exploit). Say you have a landing page and three new designs. Each visitor sees one page and signs up or doesn't. You want to find the best page, but every visitor who sees a weaker one is a sign-up you might have lost.
+This is the explore vs exploit problem. _Algorithms to Live By_ has a whole chapter on how it shows up in everyday life [1], and Sutton and Barto open Part I of their reinforcement learning book with it [2].
+
+Companies face the same choice. Say you have a landing page and three new designs. Each visitor sees one page and signs up or doesn't. You want to find the best page, but every visitor who sees a weaker one is a sign-up you might have lost.
 
 ## Two ways to choose
 
@@ -32,15 +34,15 @@ The test runs all four pages side by side until the end, weak ones included. The
 
 ## The A/B/n test
 
-With $M$ new designs and one current page (page 0), we run $M$ separate tests. Each one asks: does this change beat what we show today? The null hypothesis $H_0$ says it doesn't, and the alternative $H_1$ says it does. $p_i$ is the true sign-up rate of page $i$.
+With $M$ new designs and one current page (page 0), we run $M$ separate tests. Each one asks: does this change beat what we show today? The null hypothesis $H_0$ says the new page is the same or worse, and the alternative $H_1$ says it is better. $p_i$ is the true sign-up rate of page $i$.
 
-<div role="img" aria-label="Table of the M tests. For test i, the null hypothesis is p_i = p_0 and the alternative is p_i > p_0." style="width:100%;max-width:32rem;aspect-ratio:640 / 290;margin:1.5rem auto;background:var(--foreground);-webkit-mask:url(/ab-test/sketches/hypotheses.svg) center/contain no-repeat;mask:url(/ab-test/sketches/hypotheses.svg) center/contain no-repeat"></div>
+<div role="img" aria-label="Table of the M tests. For test i, the null hypothesis is p_i ≤ p_0 and the alternative is p_i > p_0." style="width:100%;max-width:32rem;aspect-ratio:640 / 290;margin:1.5rem auto;background:var(--foreground);-webkit-mask:url(/ab-test/sketches/hypotheses.svg) center/contain no-repeat;mask:url(/ab-test/sketches/hypotheses.svg) center/contain no-repeat"></div>
 
 Each test takes three steps:
 
 **1. Measure the difference.** If $K_i$ of $n$ visitors sign up, the measured rate is $\hat p_i = K_i / n$, and the difference is $T_i = \hat p_i - \hat p_0$.
 
-**2. Compare it with luck.** If $H_0$ is true, both pages have the same rate, so we expect a difference of 0. The standard error (SE) says how far from 0 luck alone typically pushes it:
+**2. Compare it with luck.** We test against the hardest case of $H_0$ to rule out, where both pages have the same rate, so we expect a difference of 0. The standard error (SE) says how far from 0 luck alone typically pushes it:
 
 $$
 z_i = \frac{T_i - \mathbb{E}[T_i \mid H_0]}{\text{SE}(T_i \mid H_0)} = \frac{\hat p_i - \hat p_0}{\sqrt{\frac{\hat p (1 - \hat p)}{n} + \frac{\hat p (1 - \hat p)}{n}}}
@@ -54,7 +56,7 @@ $$
 \text{p-value}_i = P(Z \ge z_i \mid H_0) = 1 - \Phi(z_i)
 $$
 
-A p-value of 0.02 means that if the new page were no better, only 2 in 100 tests would show a difference this large. So a small p-value makes luck a poor explanation. It is not the probability that $H_0$ is true.
+A p-value of 0.02 means that if the new page were only as good as the current one, only 2 in 100 tests would show a difference this large. So a small p-value makes luck a poor explanation. It is not the probability that $H_0$ is true.
 
 **Testing many pages at once.** With a single test, we call the new page a winner if its p-value is at most $\alpha = 5\%$. But every extra test is another chance for luck to produce a false winner: with three tests, the risk grows to as much as 15%. The Bonferroni correction divides $\alpha$ by the number of tests, so the total risk stays at 5% or less:
 
@@ -62,7 +64,13 @@ $$
 \text{page } i \text{ wins if } \text{p-value}_i \le \frac{\alpha}{M}
 $$
 
-With three new designs, each one has to reach 1.7%. If several pages win, we deploy the one with the highest measured rate. If none does, the current page stays.
+With three new designs, each one has to reach 1.7%. If several pages win, we deploy the one with the highest measured rate. If none does, the current page stays. That doesn't mean the pages are equal, only that we couldn't show that a new one is better.
+
+**Three rules before you trust the result:**
+
+- **Decide the number of visitors in advance.** At a 10% sign-up rate and three new designs, an 80% chance of detecting a 2-point improvement takes about 4,300 visitors per page. For 1 point it takes about 16,600.
+- **Don't stop early because a result looks good.** Every extra look is another chance for luck to produce a false winner.
+- **Expect the real improvement to be smaller.** We pick the highest measured rate, and part of what made it the highest is probably luck. This is called the winner's curse.
 
 ## The bandits
 
@@ -74,7 +82,7 @@ $$
 A_t = \begin{cases} \arg\max_a Q_t(a) & \text{with probability } 1 - \varepsilon \\ \text{a random page} & \text{with probability } \varepsilon \end{cases}
 $$
 
-**UCB** (upper confidence bound) adds the uncertainty of each action to its measured rate. The fewer visitors a page has had, the less sure we are about it, and the larger the square root. So UCB picks a page either because it does well or because we know too little about it. $c$ sets how much uncertainty counts.
+**UCB** (upper confidence bound) adds the uncertainty of each action to its measured rate. The fewer visitors a page has had, the less sure we are about it, and the larger the square root. So UCB picks a page either because it does well or because we know too little about it. $c$ sets how much uncertainty counts. A page nobody has seen yet always goes first, so every page is shown once at the start.
 
 $$
 A_t = \arg\max_a \Bigg[ \underbrace{Q_t(a)}_{\text{measured rate}} + \underbrace{c \sqrt{\frac{\ln t}{N_t(a)}}}_{\text{uncertainty}} \Bigg]
@@ -103,7 +111,7 @@ Start with $Q(a) = 0$, $N(a) = 0$ and $H(a) = 0$ for every page $a$. Then, for e
 
 </div>
 
-For ε-greedy and UCB, step 4 keeps a running average of each page's results. For gradient, $\bar R$ is the average result over all visitors so far, $P(a)$ is the probability of picking page $a$, and $\alpha$ is the step size. Adapted from Sutton and Barto, [_Reinforcement Learning: An Introduction_](http://incompleteideas.net/book/the-book-2nd.html), Chapter 2.
+If several pages are equally good in step 1, one of them is picked at random. For ε-greedy and UCB, step 4 keeps a running average of each page's results. For gradient, $\bar R$ is the average result over all visitors so far, $P(a)$ is the probability of picking page $a$, and $\alpha$ is the step size. Adapted from Sutton and Barto [2], Chapter 2.
 
 ## Which one loses fewer sign-ups?
 
@@ -149,15 +157,22 @@ The test pays for learning by sending most of its visitors to weaker pages until
 
 ## Which one should you use?
 
-|                                 | A/B/n test                                               | Bandit                                   |
-| ------------------------------- | -------------------------------------------------------- | ---------------------------------------- |
-| Sign-ups lost while learning    | ✗ More: weak pages keep their share                      | ✓ Fewer: visitors move to better pages   |
-| Sign-ups that arrive days later | ✓ Fine: the split doesn't depend on them                 | ✗ Hard: it has to choose before it knows |
-| Short campaign                  | ✗ May end before there is a winner                       | ✓ Earns more while it runs               |
-| Busy days and weekends          | ✓ Every page gets the same mix of visitors               | ✗ Can mistake a good day for a good page |
-| Evidence                        | ✓ Limits false winners, measures every page equally well | ✗ Knows little about the weak pages      |
-| Running it                      | ✓ Simple: a fixed split                                  | ✗ Needs live updates and tuning          |
+|                              | A/B/n test                                               | Bandit                                               |
+| ---------------------------- | -------------------------------------------------------- | ---------------------------------------------------- |
+| Sign-ups lost while learning | ✗ More: weak pages keep their share                      | ✓ Fewer: visitors move to better pages               |
+| Sign-ups that arrive late    | ✓ The split doesn't depend on them                       | ✗ Learns more slowly, a problem if the delay is long |
+| Short campaign               | ✗ May end before there is a winner                       | ✓ Earns more while it runs                           |
+| Busy days and weekends       | ✓ Every page gets the same mix of visitors               | ✗ Can mistake a good day for a good page             |
+| Evidence                     | ✓ Limits false winners, measures every page equally well | ✗ Knows little about the weak pages                  |
+| Running it                   | ✓ Simple: a fixed split                                  | ✗ Needs live updates and tuning                      |
 
-**Use a bandit** when time is short, results come in fast and you mainly want the sign-ups. **Use an A/B/n test** when results arrive late or you need evidence you can trust.
+**Use a bandit** when time is short, results come in fast and you mainly want the sign-ups. **Use an A/B/n test** when results arrive very late or you need evidence you can trust.
 
-The simulation is kind to bandits: I tuned their settings, the true rates never change, and every sign-up is seen immediately. A shorter test would also lose less.
+**What the simulation leaves out.** The true rates never change, and every sign-up is seen immediately. I also tried late sign-ups with the default settings: 5,000 visitors late, every bandit still lost less than 2%, and 25,000 visitors late, half the learning phase, about 5%. The test lost about 9%.
+
+I tuned the bandits' settings on separate simulated pages, not on the ones shown here, but the test got no tuning. In this setup a shorter test would lose less, because it stops paying for weak pages sooner. Too short, though, and it picks the wrong page more often.
+
+## References
+
+1. Brian Christian and Tom Griffiths, [_Algorithms to Live By_](https://algorithmstoliveby.com), 2016. Chapter 2, "Explore/Exploit".
+2. Richard S. Sutton and Andrew G. Barto, [_Reinforcement Learning: An Introduction_](http://incompleteideas.net/book/the-book-2nd.html), 2nd edition, 2018. Chapter 2, "Multi-armed Bandits". Free online.
