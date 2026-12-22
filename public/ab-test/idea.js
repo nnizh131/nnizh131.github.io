@@ -126,8 +126,8 @@
     const button = (id, text) =>
       `<button type="button" data-b="${id}" class="border border-accent px-3 py-1 text-accent">${text}</button>`;
     root.innerHTML = `<style>
-      #ab-idea{--page-best:#00b894;--page-a:#697789;--page-b:#929eac;--page-d:#c5ccd5}
-      [data-theme="dark"] #ab-idea{--page-a:#8492a5;--page-b:#607087;--page-d:#46546a}</style>
+      #ab-idea{--page-best:#008f72;--page-a:#55657b;--page-b:#7b8a9e;--page-d:#a0acbb}
+      [data-theme="dark"] #ab-idea{--page-best:#1fc9a4;--page-a:#a9b5c5;--page-b:#8492a6;--page-d:#64748b}</style>
       <div role="img" aria-label="Animation. 1,000 visitors are sent to four pages. The A/B/n test runs all four pages at the same time and sends 250 visitors to each. The bandit runs one page at a time and usually moves most visitors to page C, the best page, while it is still learning. At the end each method deploys the page it picked." style="display:flex;flex-wrap:wrap;gap:1.75rem 2.5rem">
       ${panel("test", "A/B/n test", "All pages run at the same time")}${panel("bandit", "Bandit", "One page runs at a time")}</div>
       <div style="display:flex;flex-wrap:wrap;align-items:center;gap:.6rem;margin-top:1.1rem;font-size:.85rem">${button("replay", "Replay")}${button("wrong", "Show a run that goes wrong")}<span data-t style="opacity:.75;font-variant-numeric:tabular-nums"></span></div>
